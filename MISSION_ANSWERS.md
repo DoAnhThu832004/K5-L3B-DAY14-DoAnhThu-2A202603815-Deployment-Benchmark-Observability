@@ -111,9 +111,17 @@ curl -X POST "http://localhost:8000/ask?question=What%20is%20Docker?"
 
 ## Part 3: Cloud Deployment
 
-### Exercise 3.1: Railway deployment
-- URL: https://your-app.railway.app
-- Screenshot: [Link to screenshot in repo]
+### Exercise 3.2: Render deployment (agent Part 6)
+- URL: https://k5-l3b-day14-doanhthu-2a202603815.onrender.com
+- Kết quả tự kiểm 4 lệnh curl: `/health` → `200`, `/ready` → `200`, `/ask` (không key) → `401`, `/ask` (có `X-API-Key`) → `200`.
+- Screenshots: [dashboard.png](screenshots/dashboard.png), [running.png](screenshots/running.png), [test.png](screenshots/test.png)
+
+### So sánh `railway.toml` vs `render.yaml`
+- **Định dạng & phạm vi:** `railway.toml` dùng định dạng TOML, chỉ cấu hình build/start/healthcheck cho **một service duy nhất**; còn `render.yaml` dùng định dạng YAML theo chuẩn **Blueprint (IaC)**, khai báo được nhiều service cùng lúc (ví dụ cả Web Service lẫn Redis) và cả region/plan/autoDeploy.
+- **Cách quản lý biến môi trường & secret:** Với `railway.toml`, các biến môi trường và secret thường đặt qua Dashboard hoặc `railway variables set`; còn `render.yaml` cho phép khai báo sẵn danh sách `envVars` ngay trong file, trong đó secret dùng `sync: false` (nhập tay trên Dashboard) hoặc `generateValue: true` (Render tự sinh ngẫu nhiên) để tránh lộ secret lên git.
+
+### Exercise 3.3: Cloud Run CI/CD pipeline (`cloudbuild.yaml` & `service.yaml`)
+Khi push code lên nhánh `main`, Google Cloud Build chạy tuần tự 4 bước trong `cloudbuild.yaml`: (1) chạy `pytest tests/` để kiểm thử trước; (2) build Docker image gắn tag `$COMMIT_SHA` và `latest` (tận dụng cache); (3) push image lên Container Registry (`gcr.io`); (4) gọi `gcloud run deploy` để triển khai lên Cloud Run với cấu hình scale (`min-instances=1` tránh cold start, `max-instances=10`), giới hạn CPU/RAM và lấy secret từ Secret Manager. File `service.yaml` mô tả cấu hình dịch vụ Cloud Run tương ứng (Ingress public, `containerConcurrency: 80`, `livenessProbe` `/health` và `startupProbe` `/ready`).
 
 ## Part 4: API Security
 
